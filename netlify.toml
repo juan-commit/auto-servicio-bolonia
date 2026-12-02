@@ -1,0 +1,17 @@
+[build]
+  command = "node build-netlify.mjs"
+  publish = "dist/netlify"
+
+[functions]
+  directory = "netlify/functions"
+
+[[redirects]]
+  from = "/api/solicitudes"
+  to = "/.netlify/functions/solicitudes"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/panel"
+  to = "https://auto-servicio-bolonia.formalash5.chatgpt.site/panel"
+  status = 302
