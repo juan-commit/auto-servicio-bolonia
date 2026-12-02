@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="es-NI">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Seguimiento de citas · Auto Servicio Bolonia</title>
+<link rel="stylesheet" href="/style.css">
+<header><nav class="wrap"><a class="brand" href="/"><img src="/assets/marca.jpg" alt="">Auto Servicio <strong>Bolonia</strong></a><a href="/">Volver al catálogo</a></nav></header>
+<main class="wrap section"><div class="panel-top"><div><p class="eyebrow">Panel del dueño</p><h1 style="font-size:clamp(2.5rem,7vw,4.5rem)">Seguimiento de citas</h1></div><button id="actualizar" class="outline">Actualizar</button></div>
+<label>Filtrar por estado<select id="estado"><option value="">Todos</option></select></label><p id="resultado" role="status"></p><div id="solicitudes" class="appointments"></div></main>
+<template id="cita"><article class="appointment"><h3></h3><p class="detalle"></p><p class="preferencia"></p><p class="notas"></p><p><a class="button contacto" target="_blank" rel="noopener">Contactar por WhatsApp</a></p><form><label>Estado<select name="status"></select></label><label>Fecha acordada<input type="date" name="confirmedDate"></label><label>Hora acordada<input type="time" name="confirmedTime"></label><label style="grid-column:1/-1">Nota interna<textarea name="ownerNote" maxlength="500" rows="2"></textarea></label><button>Guardar seguimiento</button><p class="response" role="status"></p></form></article></template>
+<script type="module" src="/panel.js"></script>
+</html>

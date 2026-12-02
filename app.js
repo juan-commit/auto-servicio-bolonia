@@ -1,0 +1,81 @@
+import { services, combos, options } from './catalog.js';
+const dialog = document.querySelector('#cotizador');
+const form = document.querySelector('#cotizacion');
+const fields = document.querySelector('#campos');
+const review = document.querySelector('#revision');
+const notice = document.querySelector('#aviso');
+const whatsapp = document.querySelector('#whatsapp');
+const submit = document.querySelector('#enviar');
+const consent = document.querySelector('#consentir');
+const service = form.elements.service;
+const date = form.elements.date;
+let group = 'Todos';
+let draft;
+let saved = false;
+date.min = new Intl.DateTimeFormat('en-CA',{timeZone:'America/Managua',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+service.append(new Option('Elegí un servicio',''),...Object.entries(options).map(([id,name])=>new Option(name,id)));
+const quoteButton = (id,name) => `<button class="outline" data-quote="${id}" aria-label="Cotizar ${name} por WhatsApp">Cotizar</button>`;
+function renderCatalog(){
+  document.querySelector('.filters').innerHTML = ['Todos', ...new Set(services.map(row=>row[2]))].map(name=>`<button data-filter="${name}" aria-pressed="${name===group}">${name}</button>`).join('');
+  document.querySelector('#catalogo').innerHTML = services.filter(row=>group==='Todos'||row[2]===group).map(([id,name,,image,description])=>`<article class="card"><img loading="lazy" src="/assets/${image}.jpg" alt=""><div><h3>${name}</h3><p>${description}</p>${quoteButton(id,name)}</div></article>`).join('');
+}
+renderCatalog();
+document.querySelector('#comparacion').innerHTML = combos.map(([id,name,wash,finish])=>`<tr><th scope="row">${name}</th><td>${wash}</td><td>${finish}</td><td>${quoteButton(id,name)}</td></tr>`).join('');
+document.querySelector('#artes').innerHTML = ['combos','gold','ultimate','ceramic','m27'].map(id=>`<a href="/assets/${id}.jpg" target="_blank" rel="noopener"><img loading="lazy" src="/assets/${id}.jpg" alt="${options[id] || 'Resumen de combos'}"></a>`).join('');
+function edit(){
+  fields.hidden=false;
+  review.hidden=true;
+  notice.textContent='';
+}
+document.addEventListener('click', event=>{
+  const filter = event.target.closest('[data-filter]');
+  if(filter){group=filter.dataset.filter;renderCatalog();document.querySelector('[aria-pressed=true]').focus();}
+  const quote = event.target.closest('[data-quote]');
+  if(!quote) return;
+  if(saved){form.reset();saved=false;}
+  service.value=quote.dataset.quote;
+  whatsapp.hidden=true;
+  edit();
+  dialog.showModal();
+});
+document.querySelector('#cerrar').onclick=()=>dialog.close();
+document.querySelector('#editar').onclick=edit;
+consent.onchange=()=>{submit.disabled=!consent.checked;};
+function message(data){
+  return [`Hola, quisiera cotizar ${options[data.service]}.`,`Nombre: ${data.name}`,`WhatsApp: ${data.phone}`,`Vehículo: ${data.vehicle}`,data.date&&`Fecha preferida: ${data.date}`,data.time&&`Hora preferida: ${data.time}`,data.notes&&`Detalles: ${data.notes}`,data.id&&`Referencia: ${data.id}`].filter(Boolean).join('\n');
+}
+form.addEventListener('submit', event=>{
+  event.preventDefault();
+  const values=Object.fromEntries([...new FormData(form)].map(([key,value])=>[key,value.trim()]));
+  if(!values.name||!values.vehicle||values.phone.replace(/\D/g,'').length<8 || (values.time&&!values.date)){
+    notice.textContent='Revisá el nombre, el vehículo y el número de WhatsApp. Si elegís una hora, indicá también la fecha.';
+    return;
+  }
+  draft={...values,id:crypto.randomUUID()};
+  document.querySelector('#resumen').textContent=message({...draft,id:''});
+  consent.checked=false;
+  submit.disabled=true;
+  fields.hidden=true;
+  review.hidden=false;
+  notice.textContent='';
+  consent.focus();
+});
+submit.onclick=async()=>{
+  if(!consent.checked) return;
+  submit.disabled=true;
+  notice.textContent='Registrando tu solicitud…';
+  try{
+    const response=await fetch('/api/solicitudes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...draft,consent:true})});
+    if(!response.ok) throw new Error();
+    saved=true;
+    whatsapp.href='https://wa.me/50576020372?text='+encodeURIComponent(message(draft));
+    review.hidden=true;
+    whatsapp.hidden=false;
+    notice.textContent='Solicitud registrada. Abrí WhatsApp y enviá el mensaje para continuar. La fecha sigue pendiente de confirmación.';
+    whatsapp.focus();
+    location.href=whatsapp.href;
+  }catch{
+    notice.textContent='No se pudo registrar la solicitud. Podés volver a intentarlo.';
+    submit.disabled=false;
+  }
+};
