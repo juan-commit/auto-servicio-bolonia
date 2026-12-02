@@ -1,70 +1,74 @@
 import {options} from './catalog.js';
+import {demoReservations,updateDemoReservation,whatsappNumber} from './demo-store.js';
 
 const find=id=>document.getElementById(id);
 const notice=find('aviso');
 const login=find('login');
+const session='bolonia.demo.admin';
+const dateLabel=date=>new Intl.DateTimeFormat('es-NI',{dateStyle:'full',timeZone:'UTC'}).format(new Date(date+'T12:00:00Z'));
 
-async function request(action,data){
-  const result=await fetch('/api/demo/'+action,{method:data?'POST':'GET',headers:data?{'Content-Type':'application/json'}:{},body:data?JSON.stringify(data):undefined});
-  if(!result.ok)throw new Error(String(result.status));
-  return result.json();
+function node(tag,text,classes){
+  const element=document.createElement(tag);
+  element.textContent=text;
+  if(classes)element.className=classes;
+  return element;
 }
-function show(signedIn){
-  find('acceso').hidden=signedIn;
-  find('agenda').hidden=!signedIn;
-  if(!signedIn)find('citas').replaceChildren();
-}
-async function run(task){
-  try{notice.textContent='';await task();}
-  catch(error){notice.textContent=error.message==='401'?'Revisá tu sesión o tus credenciales.':'No se pudo completar la acción. Actualizá la agenda e intentá de nuevo.';}
-}
+function isSignedIn(){return sessionStorage.getItem(session)==='1';}
 function render(row){
-  const card=document.createElement('article');
-  card.className='appointment';
-  const heading=document.createElement('h3');
-  heading.textContent=options[row.service]+' · Cliente de muestra';
-  const detail=document.createElement('p');
-  detail.textContent=[row.date,row.time,row.status,row.id].join(' · ');
-  const actions=document.createElement('div');
-  actions.className='actions';
+  const service=options[row.service];
+  const card=node('article','','appointment demo-appointment');
+  const top=node('div','','appointment-top');
+  top.append(node('h3',row.name),node('span',row.status,'appointment-status'));
+  const date=dateLabel(row.date);
+  card.append(top,node('p',date+' · '+row.time+' · '+service),node('p',row.phone+' · Solicitud '+row.id.slice(0,8).toUpperCase()));
+  const actions=node('div','','actions');
   if(row.status==='Pendiente'){
     for(const [label,status] of [['Aprobar reserva','Confirmada'],['Cancelar reserva','Cancelada']]){
-      const button=document.createElement('button');
-      button.textContent=label;
-      if(status==='Cancelada')button.className='outline';
-      button.onclick=()=>run(async()=>{
-        button.disabled=true;
-        try{await request('estado',{id:row.id,status});await refresh();notice.textContent='Reserva '+status.toLowerCase()+'.';}
-        finally{button.disabled=false;}
-      });
+      const button=node('button',label,status==='Cancelada'?'outline':undefined);
+      button.onclick=()=>{
+        if(isSignedIn())updateDemoReservation(row.id,status);
+        refresh();
+      };
       actions.append(button);
     }
   }
   if(row.status==='Confirmada'){
-    const reply=document.createElement('a');
-    reply.className='outline';
+    const reply=node('a','Preparar WhatsApp','outline');
+    const message='Hola, '+row.name+'. Auto Servicio Bolonia confirma tu reserva de '+service+' para el '+date+' a las '+row.time+'.';
+    reply.href='https://wa.me/'+whatsappNumber(row.phone)+'?text='+encodeURIComponent(message);
     reply.target='_blank';
     reply.rel='noopener';
-    reply.textContent='Preparar mensaje en WhatsApp';
-    const copyButton=document.createElement('button');
-    copyButton.className='outline';
-    copyButton.textContent='Copiar mensaje';
-    const message='Hola. Auto Servicio Bolonia confirma tu reserva de '+options[row.service]+' para el '+row.date+' a las '+row.time+'. Referencia: '+row.id+'.';
-    reply.href='https://wa.me/?text='+encodeURIComponent(message);
-    copyButton.onclick=()=>run(async()=>{await navigator.clipboard.writeText(message);notice.textContent='Mensaje copiado.';});
-    actions.append(reply,copyButton);
+    actions.append(reply);
   }
-  card.append(heading,detail,actions);
+  card.append(actions);
   return card;
 }
-async function refresh(){
-  const rows=await request('agenda');
-  show(true);
-  find('citas').replaceChildren(...rows.map(render));
-  if(!rows.length)find('citas').textContent='Todavía no hay reservas.';
+function refresh(){
+  const signedIn=isSignedIn();
+  find('acceso').hidden=signedIn;
+  find('agenda').hidden=!signedIn;
+  const cards=find('citas');
+  cards.replaceChildren();
+  if(!signedIn)return;
+  try{
+    const rows=demoReservations();
+    cards.replaceChildren(...rows.map(render));
+    if(!rows.length)cards.textContent='Todavía no hay reservas. Podés solicitar una desde la landing.';
+  }catch{notice.textContent='No se pudo leer la agenda de este navegador.';}
 }
 find('ejemplo').onclick=()=>{login.elements.user.value='admin';login.elements.password.value='bolonia-demo';};
-login.onsubmit=event=>{event.preventDefault();run(async()=>{await request('login',Object.fromEntries(new FormData(login)));login.reset();await refresh();});};
-find('salir').onclick=()=>run(async()=>{await request('salir',{});show(false);});
-find('actualizar').onclick=()=>run(refresh);
-refresh().catch(()=>show(false));
+login.onsubmit=event=>{
+  event.preventDefault();
+  if(login.elements.user.value.trim()!=='admin'||login.elements.password.value!=='bolonia-demo'){
+    notice.textContent='Revisá el usuario y la contraseña de la demo.';
+    return;
+  }
+  notice.textContent='';
+  sessionStorage.setItem(session,'1');
+  login.reset();
+  refresh();
+};
+find('salir').onclick=()=>{sessionStorage.removeItem(session);notice.textContent='';refresh();};
+find('actualizar').onclick=refresh;
+window.addEventListener('storage',refresh);
+refresh();

@@ -1,3 +1,4 @@
+import {addDemoReservation,whatsappNumber} from './demo-store.js';
 import { services, combos, options } from './catalog.js';
 const dialog = document.querySelector('#cotizador');
 const form = document.querySelector('#cotizacion');
@@ -60,24 +61,14 @@ form.addEventListener('submit', event=>{
   notice.textContent='';
   consent.focus();
 });
-submit.onclick=async()=>{
-  if(!consent.checked) return;
-  submit.disabled=true;
-  notice.textContent='Registrando tu solicitud…';
-  try{
-    const response=await fetch('/api/solicitudes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...draft,consent:true})});
-    if(!response.ok) throw new Error();
-    saved=true;
-    whatsapp.href='https://wa.me/50576020372?text='+encodeURIComponent(message(draft));
-    review.hidden=true;
-    whatsapp.hidden=false;
-    notice.textContent='Solicitud registrada en la agenda del negocio. Enviá el mensaje por WhatsApp para que el equipo pueda responderte y confirmar la cita.';
-    whatsapp.focus();
-    location.href=whatsapp.href;
-  }catch{
-    notice.textContent='No se pudo registrar la solicitud. Podés volver a intentarlo.';
-    submit.disabled=false;
-  }
+submit.onclick=()=>{
+  if(!consent.checked)return;
+  saved=true;
+  whatsapp.href='https://wa.me/50576020372?text='+encodeURIComponent(message({...draft,id:''}));
+  review.hidden=true;
+  whatsapp.hidden=false;
+  notice.textContent='Tu mensaje está listo. Abrí WhatsApp para enviarlo.';
+  location.assign(whatsapp.href);
 };
 
 const reservation=document.querySelector('#reserva');
@@ -85,26 +76,23 @@ if(reservation){
   const picker=reservation.elements.service;
   picker.append(new Option('Elegí un servicio o combo',''),...Object.entries(options).map(([id,name])=>new Option(name,id)));
   reservation.elements.date.min=date.min;
-  let pending;
-  reservation.onsubmit=async event=>{
+  reservation.onsubmit=event=>{
     event.preventDefault();
-    const button=reservation.querySelector('button');
     const notice=document.querySelector('#reserva-estado');
-    const values=Object.fromEntries(new FormData(reservation));
-    values.name=values.name.trim();
-    values.phone=values.phone.trim();
-    if(!values.name||!/^\+?[\d ()-]+$/.test(values.phone)||values.phone.replace(/\D/g,'').length<8||values.phone.replace(/\D/g,'').length>15){notice.textContent='Escribí tu nombre y un número de WhatsApp válido.';return;}
-    const signature=JSON.stringify(values);
-    if(pending?.signature!==signature)pending={signature,id:crypto.randomUUID()};
-    button.disabled=true;
-    notice.textContent='Registrando tu reserva…';
+    const {name,phone,service,date:preferredDate,time}=Object.fromEntries(new FormData(reservation));
+    const contact=phone.trim();
+    const number=whatsappNumber(contact);
+    const validLocal=/^\d{8}$/.test(contact.replace(/\D/g,''));
+    if(!name.trim()||!/^\+?[\d ()-]+$/.test(contact)||!(contact.startsWith('+')?/^[1-9]\d{7,14}$/.test(number):validLocal||/^505\d{8}$/.test(number))){
+      notice.textContent='Escribí tu nombre y un WhatsApp de Nicaragua o un número con prefijo internacional (+).';
+      return;
+    }
     try{
-      const response=await fetch('/api/solicitudes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...values,id:pending.id,consent:true,vehicle:'Por indicar',notes:'Reserva solicitada desde la landing.'})});
-      if(!response.ok)throw new Error();
-      notice.textContent='Solicitud recibida. Pendiente de aprobación. Referencia: '+pending.id;
+      addDemoReservation({id:crypto.randomUUID(),name:name.trim(),phone:contact,service,date:preferredDate,time});
       reservation.reset();
-      pending=null;
-    }catch{notice.textContent='No se pudo registrar la reserva. Podés intentarlo de nuevo.';}
-    finally{button.disabled=false;}
+      notice.textContent='Reserva pendiente. Podés verla en Administrador desde este navegador.';
+    }catch{
+      notice.textContent='No se pudo guardar en este navegador. Revisá si permite guardar datos de sitios.';
+    }
   };
 }
