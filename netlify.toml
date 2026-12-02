@@ -15,3 +15,8 @@
   from = "/panel"
   to = "/demo.html"
   status = 200
+
+[[redirects]]
+  from = "/administrador"
+  to = "/demo.html"
+  status = 200

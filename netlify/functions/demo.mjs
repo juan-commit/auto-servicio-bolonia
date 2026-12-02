@@ -1,9 +1,13 @@
 import {getStore} from '@netlify/blobs';
-import {combos,statuses} from '../../catalog.js';
+import {options} from '../../catalog.js';
 export const config={path:'/api/demo/:action'};
 const headers={'Cache-Control':'private, no-store'};
 const json=(body,status=200,extra={})=>Response.json(body,{status,headers:{...headers,...extra}});
 const cookie='bolonia_demo';
+const prefix='reservas/';
+const localDate=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Managua',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const dateValid=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value))&&new Date(value).toISOString().slice(0,10)===value&&value>=localDate();
+const timeValid=value=>typeof value==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(value);
 const idPattern=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const known=id=>typeof id==='string'&&idPattern.test(id);
 const settings='; Path=/api/demo; HttpOnly; Secure; SameSite=Strict; Max-Age=';
@@ -22,30 +26,32 @@ export default async function(request){
       await store.setJSON('session/'+id,{expires:Date.now()+3600000});
       return json({ok:true},200,{'Set-Cookie':cookie+'='+id+settings+'3600'});
     }
+    if(action==='cotizar'&&request.method==='POST'){
+      const {id,service,date,time}=await request.json();
+      if(!known(id)||!Object.hasOwn(options,service)||!dateValid(date)||!timeValid(time))return json({error:'Reserva inválida'},400);
+      const row={id,service,date,time,status:'Pendiente',created:new Date().toISOString()};
+      const updated=await store.setJSON(prefix+id,row,{onlyIfNew:true});
+      return json({id},updated.modified?201:200);
+    }
     if(!session||session.expires<=Date.now())return json({error:'Ingresá al panel de demo'},401);
     if(action==='salir'&&request.method==='POST'){
       await store.delete('session/'+token);
       return json({ok:true},200,{'Set-Cookie':cookie+'='+settings+'0'});
     }
-    const key='agenda/'+token;
-    if(action==='cotizar'&&request.method==='POST'){
-      const {id,service}=await request.json();
-      if(!known(id)||!combos.some(([value])=>value===service))return json({error:'Combo inválido'},400);
-      const row={id,service,status:'Pendiente',created:new Date().toISOString()};
-      const updated=await store.setJSON(key+'/'+id,row,{onlyIfNew:true});
-      return json({id},updated.modified?201:200);
-    }
     if(action==='agenda'&&request.method==='GET'){
-      const {blobs}=await store.list({prefix:key+'/'});
-      const rows=await Promise.all(blobs.map(blob=>store.get(blob.key,{type:'json'})));
+      const rows=[];
+      for await(const page of store.list({prefix,paginate:true})){
+        rows.push(...await Promise.all(page.blobs.map(blob=>store.get(blob.key,{type:'json'}))));
+      }
       return json(rows.filter(Boolean).sort((a,b)=>b.created.localeCompare(a.created)));
     }
     if(action==='estado'&&request.method==='POST'){
       const {id,status}=await request.json();
-      if(!known(id)||!statuses.includes(status))return json({error:'Estado inválido'},400);
-      const item=await store.getWithMetadata(key+'/'+id,{type:'json'});
+      if(!known(id)||!['Confirmada','Cancelada'].includes(status))return json({error:'Estado inválido'},400);
+      const item=await store.getWithMetadata(prefix+id,{type:'json'});
       if(!item)return json({error:'Solicitud inexistente'},404);
-      const updated=await store.setJSON(key+'/'+id,{...item.data,status},{onlyIfMatch:item.etag});
+      if(item.data.status!=='Pendiente')return json({error:'Reserva ya procesada'},409);
+      const updated=await store.setJSON(prefix+id,{...item.data,status},{onlyIfMatch:item.etag});
       return json({ok:updated.modified},updated.modified?200:409);
     }
     return json({error:'Ruta no disponible'},404);

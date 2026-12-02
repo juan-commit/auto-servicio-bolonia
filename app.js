@@ -79,3 +79,29 @@ submit.onclick=async()=>{
     submit.disabled=false;
   }
 };
+
+const reservation=document.querySelector('#reserva');
+if(reservation){
+  const picker=reservation.elements.service;
+  picker.append(new Option('Elegí un servicio o combo',''),...Object.entries(options).map(([id,name])=>new Option(name,id)));
+  reservation.elements.date.min=date.min;
+  let pending;
+  reservation.onsubmit=async event=>{
+    event.preventDefault();
+    const button=reservation.querySelector('button');
+    const notice=document.querySelector('#reserva-estado');
+    const values=Object.fromEntries(new FormData(reservation));
+    const signature=JSON.stringify(values);
+    if(pending?.signature!==signature)pending={signature,id:crypto.randomUUID()};
+    button.disabled=true;
+    notice.textContent='Registrando tu reserva…';
+    try{
+      const response=await fetch('/api/demo/cotizar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...values,id:pending.id})});
+      if(!response.ok)throw new Error();
+      notice.textContent='Solicitud recibida. Pendiente de aprobación. Referencia: '+pending.id;
+      reservation.reset();
+      pending=null;
+    }catch{notice.textContent='No se pudo registrar la reserva. Podés intentarlo de nuevo.';}
+    finally{button.disabled=false;}
+  };
+}
