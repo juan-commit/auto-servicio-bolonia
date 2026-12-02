@@ -17,15 +17,16 @@ const short = (value,max)=>typeof value==='string' && value.length<=max && value
 export default async function handler(request) {
   const url = new URL(request.url);
   const path = url.pathname;
-  const ownerHash = process.env.BOLONIA_OWNER_AUTH_SHA256;
-  const ready = /^[a-f0-9]{64}$/i.test(ownerHash ?? '');
+  const password = process.env.BOLONIA_OWNER_PASSWORD ?? '';
+  const ready = password.length >= 20;
+  const ownerAuth = 'Basic ' + Buffer.from('admin:' + password).toString('base64');
   const isPanel = path === '/panel' || path === '/panel.html';
   const isIntake = path === '/api/solicitudes';
 
   if (!isIntake) {
     if (!ready) return json({error:'Panel pendiente de configuración'},503);
     const supplied = request.headers.get('Authorization') ?? '';
-    if (!timingSafeEqual(hash(supplied),Buffer.from(ownerHash,'hex'))) {
+    if (!timingSafeEqual(hash(supplied),hash(ownerAuth))) {
       const headers = {...privateHeaders};
       if (isPanel) headers['WWW-Authenticate'] = 'Basic realm="Auto Servicio Bolonia", charset="UTF-8"';
       return new Response('Acceso reservado al dueño.',{status:401,headers});
