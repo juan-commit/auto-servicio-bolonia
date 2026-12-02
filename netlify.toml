@@ -4,19 +4,9 @@
 
 [functions]
   directory = "netlify/functions"
-
-[[redirects]]
-  from = "/api/solicitudes"
-  to = "/.netlify/functions/solicitudes"
-  status = 200
-  force = true
+  included_files = ["panel.html"]
 
 [[redirects]]
   from = "/panel"
-  to = "/demo.html"
-  status = 200
-
-[[redirects]]
-  from = "/administrador"
-  to = "/demo.html"
-  status = 200
+  to = "/administrador"
+  status = 302

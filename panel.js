@@ -70,3 +70,27 @@ async function refresh(){
 filter.onchange=render;
 document.querySelector('#actualizar').onclick=refresh;
 refresh();
+
+const importBox=document.querySelector('#migracion');
+if(importBox){
+  importBox.hidden=false;
+  document.querySelector('#importar').onclick=async event=>{
+    const button=event.currentTarget;
+    const message=document.querySelector('#estado-importacion');
+    const file=document.querySelector('#respaldo').files[0];
+    if(!file){message.textContent='Seleccioná el respaldo JSON.';return;}
+    button.disabled=true;
+    try{
+      const rows=JSON.parse(await file.text());
+      if(!Array.isArray(rows))throw new Error();
+      for(let offset=0;offset<rows.length;offset+=25){
+        const response=await fetch('/api/panel',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(rows.slice(offset,offset+25))});
+        if(!response.ok)throw new Error();
+      }
+      await refresh();
+      const found=rows.filter(row=>records.some(record=>record.id===row.id)).length;
+      message.textContent=found+' de '+rows.length+' citas verificadas en la agenda.';
+    }catch{message.textContent='La importación quedó incompleta. Podés volver a intentarlo.';}
+    finally{button.disabled=false;}
+  };
+}
