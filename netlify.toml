@@ -13,5 +13,5 @@
 
 [[redirects]]
   from = "/panel"
-  to = "https://auto-servicio-bolonia.formalash5.chatgpt.site/panel"
-  status = 302
+  to = "/demo.html"
+  status = 200
