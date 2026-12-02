@@ -91,12 +91,15 @@ if(reservation){
     const button=reservation.querySelector('button');
     const notice=document.querySelector('#reserva-estado');
     const values=Object.fromEntries(new FormData(reservation));
+    values.name=values.name.trim();
+    values.phone=values.phone.trim();
+    if(!values.name||!/^\+?[\d ()-]+$/.test(values.phone)||values.phone.replace(/\D/g,'').length<8||values.phone.replace(/\D/g,'').length>15){notice.textContent='Escribí tu nombre y un número de WhatsApp válido.';return;}
     const signature=JSON.stringify(values);
     if(pending?.signature!==signature)pending={signature,id:crypto.randomUUID()};
     button.disabled=true;
     notice.textContent='Registrando tu reserva…';
     try{
-      const response=await fetch('/api/demo/cotizar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...values,id:pending.id})});
+      const response=await fetch('/api/solicitudes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...values,id:pending.id,consent:true,vehicle:'Por indicar',notes:'Reserva solicitada desde la landing.'})});
       if(!response.ok)throw new Error();
       notice.textContent='Solicitud recibida. Pendiente de aprobación. Referencia: '+pending.id;
       reservation.reset();
