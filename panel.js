@@ -51,3 +51,26 @@ async function refresh(){
 filter.onchange=render;
 document.querySelector('#actualizar').onclick=refresh;
 refresh();
+
+if(location.hostname==='auto-servicio-bolonia.netlify.app' || location.hostname.endsWith('--auto-servicio-bolonia.netlify.app')){
+  document.querySelector('#migracion').hidden=false;
+  document.querySelector('#importar').onclick=async event=>{
+    const button=event.currentTarget;
+    const message=document.querySelector('#estado-importacion');
+    const file=document.querySelector('#respaldo').files[0];
+    if(!file){message.textContent='Seleccioná el respaldo JSON.';return;}
+    button.disabled=true;
+    try{
+      const rows=JSON.parse(await file.text());
+      if(!Array.isArray(rows))throw new Error();
+      for(let offset=0;offset<rows.length;offset+=25){
+        const result=await fetch('/api/panel',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(rows.slice(offset,offset+25))});
+        if(!result.ok)throw new Error();
+      }
+      await refresh();
+      const imported=rows.filter(row=>records.some(record=>record.id===row.id)).length;
+      message.textContent=imported+' de '+rows.length+' citas verificadas en la agenda.';
+    }catch{message.textContent='No se pudo completar la importación. Podés volver a intentarlo.';}
+    finally{button.disabled=false;}
+  };
+}
