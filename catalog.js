@@ -1,13 +1,13 @@
 export const services = [
   ['lavado','Lavado vehicular','Detallado','portada','Lavado para el mantenimiento habitual de tu vehículo.'],
-  ['limpieza','Limpieza profunda','Detallado','portada','Cuidado interior y exterior. Contanos qué zonas querés recuperar.'],
+  ['limpieza','Limpieza profunda','Detallado','limpieza','Cuidado interior y exterior. Contanos qué zonas querés recuperar.'],
   ['pulido','Pulido y corrección de pintura','Detallado','cera','Consultá por pulido, corrección de pintura y opciones de protección.'],
   ['polarizado','Polarizado SunTek CIR','Vidrios y polarizado','polarizado','Película nanocerámica. Consultá por tonos, cobertura y garantía.'],
   ['vidrio','Pulido y sellado de vidrios','Vidrios y polarizado','vidrio','Pedí una evaluación de manchas, opacidad y sellado cerámico.'],
-  ['focos','Restauración de focos','Vidrios y polarizado','vidrio','Pulido para recuperar claridad en focos opacos.'],
+  ['focos','Restauración de focos','Vidrios y polarizado','focos','Pulido para recuperar claridad en focos opacos.'],
   ['retractil','Lona retráctil','Accesorios','retractil','Consultá compatibilidad para la batea de tu pickup.'],
   ['fold','Lona Four Fold','Accesorios','fold','Cubierta plegable de cuatro secciones.'],
-  ['interior','Alfombras y forros','Accesorios','portada','Consultá alfombras PVC o forros de asiento para tu modelo.']
+  ['interior','Alfombras y forros','Accesorios','','Consultá alfombras PVC o forros de asiento para tu modelo.']
 ];
 export const combos = [
   ['cleaner','Cleaner Wax','Consultar alcance','Limpieza, pulido y protección en un paso.'],

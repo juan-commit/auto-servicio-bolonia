@@ -14,10 +14,10 @@ let draft;
 let saved = false;
 date.min = new Intl.DateTimeFormat('en-CA',{timeZone:'America/Managua',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 service.append(new Option('Elegí un servicio',''),...Object.entries(options).map(([id,name])=>new Option(name,id)));
-const quoteButton = (id,name) => `<button class="outline" data-quote="${id}" aria-label="Cotizar ${name} por WhatsApp">Cotizar</button>`;
+const quoteButton = (id,name) => `<button class="outline" data-quote="${id}" aria-label="Cotizar ${name} por WhatsApp"><img class="wa-icon" src="/assets/whatsapp.svg" alt="" width="20" height="20">Cotizar por WhatsApp</button>`;
 function renderCatalog(){
   document.querySelector('.filters').innerHTML = ['Todos', ...new Set(services.map(row=>row[2]))].map(name=>`<button data-filter="${name}" aria-pressed="${name===group}">${name}</button>`).join('');
-  document.querySelector('#catalogo').innerHTML = services.filter(row=>group==='Todos'||row[2]===group).map(([id,name,,image,description])=>`<article class="card"><img loading="lazy" src="/assets/${image}.jpg" alt=""><div><h3>${name}</h3><p>${description}</p>${quoteButton(id,name)}</div></article>`).join('');
+  document.querySelector('#catalogo').innerHTML = services.filter(row=>group==='Todos'||row[2]===group).map(([id,name,,image,description])=>`<article class="card">${image ? `<img data-service-image="${id}" loading="lazy" src="/assets/${image}.jpg" alt="">` : `<div class="card-text-cover" aria-hidden="true"><span>Alfombras PVC<br>Forros de asiento</span></div>`}<div><h3>${name}</h3><p>${description}</p>${quoteButton(id,name)}</div></article>`).join('');
 }
 renderCatalog();
 document.querySelector('#comparacion').innerHTML = combos.map(([id,name,wash,finish])=>`<tr><th scope="row">${name}</th><td>${wash}</td><td>${finish}</td><td>${quoteButton(id,name)}</td></tr>`).join('');
@@ -71,7 +71,7 @@ submit.onclick=async()=>{
     whatsapp.href='https://wa.me/50576020372?text='+encodeURIComponent(message(draft));
     review.hidden=true;
     whatsapp.hidden=false;
-    notice.textContent='Solicitud registrada. Abrí WhatsApp y enviá el mensaje para continuar. La fecha sigue pendiente de confirmación.';
+    notice.textContent='Solicitud registrada en la agenda del negocio. Enviá el mensaje por WhatsApp para que el equipo pueda responderte y confirmar la cita.';
     whatsapp.focus();
     location.href=whatsapp.href;
   }catch{
