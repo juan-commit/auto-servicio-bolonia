@@ -7,7 +7,7 @@ export const services = [
   ['focos','Restauración de focos','Vidrios y polarizado','focos','Pulido para recuperar claridad en focos opacos.'],
   ['retractil','Lona retráctil','Accesorios','retractil','Consultá compatibilidad para la batea de tu pickup.'],
   ['fold','Lona Four Fold','Accesorios','fold','Cubierta plegable de cuatro secciones.'],
-  ['interior','Alfombras y forros','Accesorios','','Consultá alfombras PVC o forros de asiento para tu modelo.']
+  ['interior','Alfombras y forros','Accesorios','alfombras-pvc','Consultá alfombras PVC o forros de asiento para tu modelo.']
 ];
 export const combos = [
   ['cleaner','Cleaner Wax','Consultar alcance','Limpieza, pulido y protección en un paso.'],
