@@ -120,12 +120,8 @@ new ResizeObserver(sizeHero).observe(header);
 
 const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
 const heroImages = [...hero.querySelectorAll('.hero-media img')];
-const heroControls = hero.querySelector('.hero-controls');
-const photoButtons = [...heroControls.querySelectorAll('.hero-photo')];
-const rotationButton = heroControls.querySelector('.hero-toggle');
 let currentPhoto = 0;
 let rotationTimer;
-let rotationPaused = motionPreference.matches;
 let heroVisible = false;
 
 function showPhoto(index) {
@@ -133,41 +129,25 @@ function showPhoto(index) {
   heroImages.forEach((image, position) => {
     image.classList.toggle('is-leaving', position === currentPhoto && !motionPreference.matches);
     image.classList.toggle('is-current', position === index);
-    photoButtons[position].setAttribute('aria-pressed', String(position === index));
   });
   currentPhoto = index;
 }
 
 function scheduleRotation() {
   clearTimeout(rotationTimer);
-  if (rotationPaused || !heroVisible || document.hidden) return;
+  if (motionPreference.matches || !heroVisible || document.hidden) return;
   rotationTimer = setTimeout(() => {
     showPhoto((currentPhoto + 1) % heroImages.length);
     scheduleRotation();
   }, 5600);
 }
 
-function setRotationPaused(paused) {
-  rotationPaused = paused;
-  rotationButton.setAttribute('aria-pressed', String(paused));
-  scheduleRotation();
-}
-
-photoButtons.forEach((button, index) => {
-  button.addEventListener('click', () => {
-    showPhoto(index);
-    setRotationPaused(true);
-  });
-});
-rotationButton.addEventListener('click', () => setRotationPaused(!rotationPaused));
-motionPreference.addEventListener('change', event => setRotationPaused(event.matches));
+motionPreference.addEventListener('change', scheduleRotation);
 document.addEventListener('visibilitychange', scheduleRotation);
 new IntersectionObserver(([entry]) => {
   heroVisible = entry.isIntersecting;
   scheduleRotation();
 }).observe(hero);
-setRotationPaused(rotationPaused);
-heroControls.hidden = false;
 
 const revealSections = new IntersectionObserver(entries => {
   for (const entry of entries) {

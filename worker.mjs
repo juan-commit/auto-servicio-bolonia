@@ -4,7 +4,7 @@ import { assets } from './embedded.mjs';
 const idPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
-const types = {'html':'text/html; charset=utf-8','jpg':'image/jpeg','css':'text/css; charset=utf-8','js':'text/javascript; charset=utf-8'};
+const types = {'html':'text/html; charset=utf-8','jpg':'image/jpeg','png':'image/png','css':'text/css; charset=utf-8','js':'text/javascript; charset=utf-8'};
 const privateHeaders = {'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
 const json = (body,status=200)=>Response.json(body,{status,headers:privateHeaders});
 const validDate = value => datePattern.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0,10)===value;

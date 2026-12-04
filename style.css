@@ -15,7 +15,6 @@
   isolation: isolate;
   min-height: calc(100vh - var(--landing-header-height, 115px));
   min-height: calc(100svh - var(--landing-header-height, 115px));
-  grid-template-rows: 1fr auto;
   background: #080c12;
 }
 .hero-media,
@@ -53,37 +52,6 @@
 }
 .hero-inner { padding: clamp(2rem, 7vh, 5.5rem) 0; }
 .hero h1 { font-size: clamp(2.5rem, 8.6vw, 7.1rem); }
-.hero-controls {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: .25rem;
-  padding-bottom: 1rem;
-}
-.hero-controls button {
-  position: relative;
-  min-width: 44px;
-  padding: 0;
-  background: #080c12b3;
-  color: var(--text);
-  border-color: #ffffff4d;
-}
-.hero-photo::before {
-  content: "";
-  width: .6rem;
-  height: .6rem;
-  border: 1px solid currentColor;
-  border-radius: 50%;
-}
-.hero-photo[aria-pressed="true"]::before {
-  background: var(--blue);
-  border-color: var(--blue);
-}
-.hero-toggle svg { width: 16px; height: 16px; fill: currentColor; }
-.hero-toggle .play-icon,
-.hero-toggle[aria-pressed="true"] .pause-icon { display: none; }
-.hero-toggle[aria-pressed="true"] .play-icon { display: block; }
-
 .landing main :is(button, .outline),
 .landing .site-nav :is(button, a),
 .landing .card {
@@ -208,4 +176,54 @@
 @media (max-width: 760px) {
   .landing .section :is(.reservation, .location) { grid-template-columns: minmax(0, 1fr); }
   .landing .location-map { height: 14rem; }
+}
+
+/* Retrato fijo sobre el carrusel */
+.hero-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(1rem, 3vw, 2.5rem);
+  align-self: stretch;
+  margin-block: 0;
+  padding: 0;
+}
+.hero-copy { padding-block: clamp(2.5rem, 6vh, 5rem); }
+.hero h1 { font-size: clamp(2.5rem, 6.7vw, 6rem); }
+.hero-portrait {
+  align-self: end;
+  justify-self: center;
+  display: block;
+  width: min(100%, 29rem);
+  height: auto;
+  max-height: min(72vh, 42rem);
+  object-fit: contain;
+  object-position: center bottom;
+}
+@media (max-width: 760px) {
+  .hero-inner { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .hero-copy { padding-block: 2.5rem 1rem; }
+  .hero-portrait { width: min(78%, 17rem); max-height: 19rem; }
+}
+
+@media (min-width: 761px) and (max-width: 900px) {
+  .site-header .site-nav { grid-template-columns: 108px 1fr auto; gap: .75rem; }
+  .site-header .site-brand,
+  .site-header .brand-mark { width: 108px; }
+  .site-header .wa-cta { white-space: nowrap; font-size: .88rem; }
+}
+@media (min-width: 761px) and (max-width: 900px) and (orientation: portrait) {
+  .hero-inner { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .hero-copy { align-self: end; padding-block: 2.75rem 1rem; }
+  .hero h1 { font-size: clamp(3rem, 8vw, 4.5rem); }
+  .hero-portrait { max-height: min(48svh, 30rem); }
+}
+@media (max-width: 760px),
+       (max-width: 900px) and (orientation: portrait) {
+  .hero::before {
+    background: linear-gradient(180deg, #080c12bb, #080c12df 42%, #080c1275 77%, #080c12a6);
+  }
+}
+@media (max-width: 760px) {
+  .hero-portrait { max-height: min(19rem, 36svh); }
 }
