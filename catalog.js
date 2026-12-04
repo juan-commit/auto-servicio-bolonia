@@ -1,6 +1,6 @@
 export const services = [
   ['lavado','Lavado vehicular','Detallado','portada','Lavado para el mantenimiento habitual de tu vehículo.'],
-  ['limpieza','Limpieza profunda','Detallado','limpieza','Cuidado interior y exterior. Contanos qué zonas querés recuperar.'],
+  ['limpieza','Limpieza profunda','Detallado','limpieza-tapiceria','Cuidado interior y exterior. Contanos qué zonas querés recuperar.'],
   ['pulido','Pulido y corrección de pintura','Detallado','cera','Consultá por pulido, corrección de pintura y opciones de protección.'],
   ['polarizado','Polarizado SunTek CIR','Vidrios y polarizado','polarizado','Película nanocerámica. Consultá por tonos, cobertura y garantía.'],
   ['vidrio','Pulido y sellado de vidrios','Vidrios y polarizado','vidrio','Pedí una evaluación de manchas, opacidad y sellado cerámico.'],

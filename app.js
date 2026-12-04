@@ -15,14 +15,27 @@ let draft;
 let saved = false;
 date.min = new Intl.DateTimeFormat('en-CA',{timeZone:'America/Managua',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 service.append(new Option('Elegí un servicio',''),...Object.entries(options).map(([id,name])=>new Option(name,id)));
-const quoteButton = (id,name) => `<button class="outline" data-quote="${id}" aria-label="Cotizar ${name} por WhatsApp"><img class="wa-icon" src="/assets/whatsapp.svg" alt="" width="20" height="20">Cotizar por WhatsApp</button>`;
+const quoteButton = (id,name) => `<button class="outline" data-quote="${id}" aria-label="Cotizar ${name} por WhatsApp"><img class="wa-icon" src="./assets/whatsapp.svg" alt="" width="20" height="20">Cotizar por WhatsApp</button>`;
 function renderCatalog(){
   document.querySelector('.filters').innerHTML = ['Todos', ...new Set(services.map(row=>row[2]))].map(name=>`<button data-filter="${name}" aria-pressed="${name===group}">${name}</button>`).join('');
-  document.querySelector('#catalogo').innerHTML = services.filter(row=>group==='Todos'||row[2]===group).map(([id,name,,image,description])=>`<article class="card">${image ? `<img data-service-image="${id}" loading="lazy" src="/assets/${image}.jpg" alt="">` : `<div class="card-text-cover" aria-hidden="true"><span>Alfombras PVC<br>Forros de asiento</span></div>`}<div><h3>${name}</h3><p>${description}</p>${quoteButton(id,name)}</div></article>`).join('');
+  const catalog = document.querySelector('#catalogo');
+  const isOverview = group === 'Todos';
+  const featuredIds = ['vidrio', 'limpieza', 'retractil'];
+  const visibleServices = isOverview
+    ? [...featuredIds.map(id => services.find(row => row[0] === id)),
+       ...services.filter(row => !featuredIds.includes(row[0]))]
+    : services.filter(row => row[2] === group);
+  catalog.classList.toggle('catalog-overview', isOverview);
+  catalog.innerHTML = visibleServices.map(([id, name, , image, description]) => {
+    const highlight = isOverview && featuredIds.includes(id);
+    const classes = highlight ? (id === 'vidrio' ? ' catalog-highlight catalog-feature' : ' catalog-highlight') : '';
+    const cover = highlight && id === 'vidrio' ? 'vehiculo' : image;
+    return `<article class="card${classes}">${cover ? `<img data-service-image="${id}" loading="lazy" src="./assets/${cover}.jpg" alt="">` : '<div class="card-text-cover" aria-hidden="true"><span>Alfombras PVC<br>Forros de asiento</span></div>'}<div><h3>${name}</h3><p>${description}</p>${quoteButton(id,name)}</div></article>`;
+  }).join('');
 }
 renderCatalog();
 document.querySelector('#comparacion').innerHTML = combos.map(([id,name,wash,finish])=>`<tr><th scope="row">${name}</th><td>${wash}</td><td>${finish}</td><td>${quoteButton(id,name)}</td></tr>`).join('');
-document.querySelector('#artes').innerHTML = ['combos','gold','ultimate','ceramic','m27'].map(id=>`<a href="/assets/${id}.jpg" target="_blank" rel="noopener"><img loading="lazy" src="/assets/${id}.jpg" alt="${options[id] || 'Resumen de combos'}"></a>`).join('');
+document.querySelector('#artes').innerHTML = ['combos','gold','ultimate','ceramic','m27'].map(id=>`<a href="./assets/${id}.jpg" target="_blank" rel="noopener"><img loading="lazy" src="./assets/${id}.jpg" alt="${options[id] || 'Resumen de combos'}"></a>`).join('');
 function edit(){
   fields.hidden=false;
   review.hidden=true;
@@ -96,3 +109,77 @@ if(reservation){
     }
   };
 }
+
+const hero = document.querySelector('.hero');
+const header = document.querySelector('.site-header');
+function sizeHero() {
+  hero.style.setProperty('--landing-header-height', header.getBoundingClientRect().height + 'px');
+}
+sizeHero();
+new ResizeObserver(sizeHero).observe(header);
+
+const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+const heroImages = [...hero.querySelectorAll('.hero-media img')];
+const heroControls = hero.querySelector('.hero-controls');
+const photoButtons = [...heroControls.querySelectorAll('.hero-photo')];
+const rotationButton = heroControls.querySelector('.hero-toggle');
+let currentPhoto = 0;
+let rotationTimer;
+let rotationPaused = motionPreference.matches;
+let heroVisible = false;
+
+function showPhoto(index) {
+  if (index === currentPhoto) return;
+  heroImages.forEach((image, position) => {
+    image.classList.toggle('is-leaving', position === currentPhoto && !motionPreference.matches);
+    image.classList.toggle('is-current', position === index);
+    photoButtons[position].setAttribute('aria-pressed', String(position === index));
+  });
+  currentPhoto = index;
+}
+
+function scheduleRotation() {
+  clearTimeout(rotationTimer);
+  if (rotationPaused || !heroVisible || document.hidden) return;
+  rotationTimer = setTimeout(() => {
+    showPhoto((currentPhoto + 1) % heroImages.length);
+    scheduleRotation();
+  }, 5600);
+}
+
+function setRotationPaused(paused) {
+  rotationPaused = paused;
+  rotationButton.setAttribute('aria-pressed', String(paused));
+  scheduleRotation();
+}
+
+photoButtons.forEach((button, index) => {
+  button.addEventListener('click', () => {
+    showPhoto(index);
+    setRotationPaused(true);
+  });
+});
+rotationButton.addEventListener('click', () => setRotationPaused(!rotationPaused));
+motionPreference.addEventListener('change', event => setRotationPaused(event.matches));
+document.addEventListener('visibilitychange', scheduleRotation);
+new IntersectionObserver(([entry]) => {
+  heroVisible = entry.isIntersecting;
+  scheduleRotation();
+}).observe(hero);
+setRotationPaused(rotationPaused);
+heroControls.hidden = false;
+
+const revealSections = new IntersectionObserver(entries => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    revealSections.unobserve(entry.target);
+    if (motionPreference.matches) continue;
+    entry.target.animate(
+      [{ opacity: .4, transform: 'translateY(18px)' }, { opacity: 1, transform: 'translateY(0)' }],
+      { duration: 570, easing: 'cubic-bezier(.2,.72,.26,1)' }
+    );
+  }
+}, { threshold: .15 });
+document.querySelectorAll('main .section h2, .filters, .table-wrap, .location-map').forEach(element => {
+  revealSections.observe(element);
+});
